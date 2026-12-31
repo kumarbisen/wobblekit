@@ -201,7 +201,7 @@ export default function UnicodeInspectorTool() {
                 },
                 { key: 'note', label: 'Note' },
               ]}
-              rows={inspection.items}
+              rows={inspection.items as unknown as Record<string, unknown>[]}
             />
           </SectionCard>
         </>

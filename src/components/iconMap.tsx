@@ -36,6 +36,7 @@ import {
   Image as ImageIcon,
   Images,
   Languages,
+  Layers,
   LayoutDashboard,
   Lock,
   Mail,

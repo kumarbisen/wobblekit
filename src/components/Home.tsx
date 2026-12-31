@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   Cpu,
@@ -11,6 +11,12 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import {
+  HOME_PATH,
+  getCategoryPath,
+  getToolPath,
+  isPlainLeftClick,
+} from '../core/routes';
 import type { ToolCategory, ToolDefinition } from '../core/types';
 import {
   AI_STUDIO_CATEGORIES,
@@ -83,26 +89,47 @@ function ToolTile({
   tool,
   isFav,
   onToggleFav,
-  onOpen,
+  onNavigate,
 }: {
   tool: ToolDefinition;
   isFav: boolean;
   onToggleFav: (id: string) => void;
-  onOpen: (id: string) => void;
+  onNavigate: (path: string) => void;
 }) {
+  const href = getToolPath(tool);
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={() => onOpen(tool.id)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+    <div className="group relative h-full">
+      <a
+        href={href}
+        onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
+          if (!isPlainLeftClick(e)) return;
           e.preventDefault();
-          onOpen(tool.id);
-        }
-      }}
-      className="group relative flex h-full flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-primary)] cursor-pointer"
-    >
+          onNavigate(href);
+        }}
+        className="flex h-full flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-primary)]"
+      >
+        <div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors duration-150 group-hover:border-[var(--text-primary)] group-hover:bg-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">
+            <ToolIcon name={tool.icon} className="h-[18px] w-[18px]" />
+          </div>
+          <h3 className="mt-4 pr-6 text-[15px] font-semibold leading-snug tracking-[-0.01em] text-[var(--text-primary)]">
+            {tool.title}
+          </h3>
+          <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[var(--text-secondary)]">
+            {tool.shortDesc}
+          </p>
+        </div>
+
+        <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-muted)]">
+          <span className="font-mono tabular-nums">{String(tool.number).padStart(2, '0')}</span>
+          <div className="flex items-center gap-2 font-medium text-[var(--text-secondary)]">
+            {tool.worksOfflineInstant && <span>Offline</span>}
+            {tool.worksOfflineInstant && tool.usesWebGPU && <span className="text-[var(--text-muted)]">·</span>}
+            {tool.usesWebGPU && <span>WebGPU</span>}
+          </div>
+        </div>
+      </a>
+
       <button
         type="button"
         onClick={(e) => {
@@ -111,7 +138,7 @@ function ToolTile({
         }}
         aria-label={isFav ? `Remove ${tool.title} from favorites` : `Add ${tool.title} to favorites`}
         title={isFav ? 'Remove from favorites' : 'Pin to favorites'}
-        className={`absolute right-3.5 top-3.5 rounded-md p-1.5 transition-opacity cursor-pointer ${
+        className={`absolute right-3.5 top-3.5 z-10 rounded-md p-1.5 transition-opacity cursor-pointer ${
           isFav
             ? 'text-[var(--text-primary)] opacity-100 hover:bg-[var(--bg-elevated)]'
             : 'text-[var(--text-muted)] opacity-0 hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] group-hover:opacity-100 focus:opacity-100'
@@ -119,27 +146,6 @@ function ToolTile({
       >
         <Star className={`h-3.5 w-3.5 ${isFav ? 'fill-current' : ''}`} />
       </button>
-
-      <div>
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors duration-150 group-hover:border-[var(--text-primary)] group-hover:bg-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">
-          <ToolIcon name={tool.icon} className="h-[18px] w-[18px]" />
-        </div>
-        <h3 className="mt-4 pr-5 text-[15px] font-semibold leading-snug tracking-[-0.01em] text-[var(--text-primary)]">
-          {tool.title}
-        </h3>
-        <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[var(--text-secondary)]">
-          {tool.shortDesc}
-        </p>
-      </div>
-
-      <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-muted)]">
-        <span className="font-mono tabular-nums">{String(tool.number).padStart(2, '0')}</span>
-        <div className="flex items-center gap-2 font-medium text-[var(--text-secondary)]">
-          {tool.worksOfflineInstant && <span>Offline</span>}
-          {tool.worksOfflineInstant && tool.usesWebGPU && <span className="text-[var(--text-muted)]">·</span>}
-          {tool.usesWebGPU && <span>WebGPU</span>}
-        </div>
-      </div>
     </div>
   );
 }
@@ -147,13 +153,15 @@ function ToolTile({
 export function Home({
   tools,
   initialCategory,
+  isCategoryPage = false,
   onCategoryChange,
-  onOpenTool,
+  onNavigate,
 }: {
   tools: ToolDefinition[];
   initialCategory?: ToolCategory;
+  isCategoryPage?: boolean;
   onCategoryChange?: (cat: ToolCategory | 'all') => void;
-  onOpenTool: (id: string) => void;
+  onNavigate: (path: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all'>(initialCategory ?? 'all');
@@ -250,24 +258,30 @@ export function Home({
   }, [tools]);
 
   const pillCls = (active: boolean) =>
-    `rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer tabular-nums ${
+    `inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer tabular-nums ${
       active
         ? 'bg-[var(--accent)] text-[var(--accent-contrast)] border border-[var(--accent)]'
         : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
     }`;
+
+  const activeCategoryMeta = isCategoryPage && initialCategory ? CATEGORY_META[initialCategory] : null;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-12 sm:px-6 sm:pt-16 lg:px-8">
       {/* Minimal Centered Hero */}
       <section className="mx-auto max-w-3xl text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)] tabular-nums">
-          {tools.length} / {EXPECTED_TOOL_COUNT} Tools · 100% Browser-Local
+          {activeCategoryMeta
+            ? `${countsByCategory[activeCategoryMeta.id]} Tools · 100% Browser-Local`
+            : `${tools.length} / ${EXPECTED_TOOL_COUNT} Tools · 100% Browser-Local`}
         </p>
         <h1 className="mt-4 text-4xl font-semibold leading-[1.1] tracking-[-0.03em] text-[var(--text-primary)] sm:text-5xl">
-          wobblekit. Private by design.
+          {activeCategoryMeta ? activeCategoryMeta.label : 'wobblekit. Private by design.'}
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-          {tools.length} utilities for creators, offices, images, PDFs, text, design, files, business, social &amp; media. No uploads, no watermarks, no signup.
+          {activeCategoryMeta
+            ? `${activeCategoryMeta.description} No uploads, no watermarks, no signup.`
+            : `${tools.length} utilities for creators, offices, images, PDFs, text, design, files, business, social & media. No uploads, no watermarks, no signup.`}
         </p>
 
         {/* Prominent Centered Search Bar */}
@@ -294,16 +308,18 @@ export function Home({
 
         {/* Suite Toggle + Mode Strip */}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
+          <a
+            href={HOME_PATH}
+            onClick={(e) => {
+              if (!isPlainLeftClick(e)) return;
+              e.preventDefault();
               setSelectedSuite('all');
               selectCategory('all');
             }}
             className={pillCls(selectedSuite === 'all' && selectedCategory === 'all')}
           >
             All ({tools.length})
-          </button>
+          </a>
           <button
             type="button"
             onClick={() => {
@@ -343,20 +359,27 @@ export function Home({
           </button>
         </div>
 
-        {/* Category Pills */}
+        {/* Category Pills (real crawlable links) */}
         <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
           {visibleCategoryOrder
             .filter((cat) => countsByCategory[cat] > 0)
-            .map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => selectCategory(selectedCategory === cat ? 'all' : cat)}
-                className={pillCls(selectedCategory === cat)}
-              >
-                {CATEGORY_META[cat].shortLabel} ({countsByCategory[cat]})
-              </button>
-            ))}
+            .map((cat) => {
+              const target = selectedCategory === cat ? HOME_PATH : getCategoryPath(cat);
+              return (
+                <a
+                  key={cat}
+                  href={target}
+                  onClick={(e) => {
+                    if (!isPlainLeftClick(e)) return;
+                    e.preventDefault();
+                    selectCategory(selectedCategory === cat ? 'all' : cat);
+                  }}
+                  className={pillCls(selectedCategory === cat)}
+                >
+                  {CATEGORY_META[cat].shortLabel} ({countsByCategory[cat]})
+                </a>
+              );
+            })}
         </div>
       </section>
 
@@ -373,18 +396,20 @@ export function Home({
                   {filtered.length}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => {
+              <a
+                href={HOME_PATH}
+                onClick={(e) => {
+                  if (!isPlainLeftClick(e)) return;
+                  e.preventDefault();
                   setQuery('');
                   setSelectedSuite('all');
                   setFilterMode('all');
                   selectCategory('all');
                 }}
-                className="text-xs font-medium text-[var(--text-primary)] underline-offset-4 hover:underline cursor-pointer"
+                className="text-xs font-medium text-[var(--text-primary)] underline-offset-4 hover:underline"
               >
-                Reset filters
-              </button>
+                View all tools
+              </a>
             </div>
 
             {filtered.length === 0 ? (
@@ -404,7 +429,7 @@ export function Home({
                     tool={tool}
                     isFav={favorites.includes(tool.id)}
                     onToggleFav={toggleFav}
-                    onOpen={onOpenTool}
+                    onNavigate={onNavigate}
                   />
                 ))}
               </div>
@@ -433,7 +458,7 @@ export function Home({
                       tool={tool}
                       isFav
                       onToggleFav={toggleFav}
-                      onOpen={onOpenTool}
+                      onNavigate={onNavigate}
                     />
                   ))}
                 </div>
@@ -450,7 +475,17 @@ export function Home({
                   <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
                     <div className="flex items-baseline gap-2.5">
                       <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-                        {meta.label}
+                        <a
+                          href={getCategoryPath(cat)}
+                          onClick={(e) => {
+                            if (!isPlainLeftClick(e)) return;
+                            e.preventDefault();
+                            selectCategory(cat);
+                          }}
+                          className="hover:underline"
+                        >
+                          {meta.label}
+                        </a>
                       </h2>
                       <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
                         {list.length}
@@ -465,7 +500,7 @@ export function Home({
                         tool={tool}
                         isFav={favorites.includes(tool.id)}
                         onToggleFav={toggleFav}
-                        onOpen={onOpenTool}
+                        onNavigate={onNavigate}
                       />
                     ))}
                   </div>

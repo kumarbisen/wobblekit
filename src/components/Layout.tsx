@@ -17,6 +17,13 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import {
+  HOME_PATH,
+  MODELS_PATH,
+  getCategoryPath,
+  getToolPath,
+  isPlainLeftClick,
+} from '../core/routes';
 import type { DeviceCapabilities, ToolCategory, ToolDefinition } from '../core/types';
 import {
   AI_STUDIO_CATEGORIES,
@@ -30,7 +37,7 @@ import { ToolIcon } from './iconMap';
 export interface LayoutProps {
   tools: ToolDefinition[];
   route: { view: 'home' | 'models' | 'tool'; toolId?: string; category?: ToolCategory };
-  onNavigate: (hash: string) => void;
+  onNavigate: (path: string) => void;
   capabilities: DeviceCapabilities | null;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
@@ -61,7 +68,6 @@ export function Layout({
     [route, tools]
   );
 
-  // Auto-expand the active tool's or selected category's accordion group
   useEffect(() => {
     const targetCat = activeTool?.category ?? route.category;
     if (!targetCat) return;
@@ -134,8 +140,10 @@ export function Layout({
     }
   }, [quickFindOpen]);
 
-  const navTo = (hash: string) => {
-    onNavigate(hash);
+  const handleLink = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (!isPlainLeftClick(e)) return;
+    e.preventDefault();
+    onNavigate(path);
     setMobileOpen(false);
     setQuickFindOpen(false);
   };
@@ -214,13 +222,14 @@ export function Layout({
                   <div className={isNarrow ? 'space-y-0.5' : 'mt-0.5 space-y-0.5 pl-2'}>
                     {items.map((tool) => {
                       const active = route.view === 'tool' && route.toolId === tool.id;
+                      const toolPath = getToolPath(tool);
                       return (
-                        <button
+                        <a
                           key={tool.id}
-                          type="button"
-                          onClick={() => navTo(`#/tool/${tool.id}`)}
+                          href={toolPath}
+                          onClick={(e) => handleLink(e, toolPath)}
                           title={`${String(tool.number).padStart(2, '0')} · ${tool.title}`}
-                          className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors cursor-pointer ${
+                          className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors ${
                             active
                               ? 'bg-[var(--accent)] font-medium text-[var(--accent-contrast)]'
                               : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
@@ -239,7 +248,7 @@ export function Layout({
                               </span>
                             </>
                           )}
-                        </button>
+                        </a>
                       );
                     })}
                   </div>
@@ -258,10 +267,10 @@ export function Layout({
       <div className="flex h-full flex-col bg-[var(--bg-sidebar)]">
         {/* Brand row */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-3.5">
-          <button
-            type="button"
-            onClick={() => navTo('#/')}
-            className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
+          <a
+            href={HOME_PATH}
+            onClick={(e) => handleLink(e, HOME_PATH)}
+            className="flex min-w-0 items-center gap-2.5 text-left"
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--text-primary)] text-[var(--bg-surface)]">
               <Sparkles className="h-4 w-4" />
@@ -276,7 +285,7 @@ export function Layout({
                 </div>
               </div>
             )}
-          </button>
+          </a>
           {!isMobile ? (
             <button
               type="button"
@@ -301,11 +310,11 @@ export function Layout({
 
         {/* Primary nav */}
         <div className="shrink-0 space-y-1 p-2.5">
-          <button
-            type="button"
-            onClick={() => navTo('#/')}
+          <a
+            href={HOME_PATH}
+            onClick={(e) => handleLink(e, HOME_PATH)}
             title="All Tools"
-            className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors cursor-pointer ${
+            className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors ${
               route.view === 'home' && !route.category
                 ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
@@ -326,12 +335,12 @@ export function Layout({
                 </span>
               </>
             )}
-          </button>
-          <button
-            type="button"
-            onClick={() => navTo('#/models')}
+          </a>
+          <a
+            href={MODELS_PATH}
+            onClick={(e) => handleLink(e, MODELS_PATH)}
             title="Model Manager"
-            className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors cursor-pointer ${
+            className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors ${
               route.view === 'models'
                 ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
@@ -339,7 +348,7 @@ export function Layout({
           >
             <HardDrive className="h-4 w-4 shrink-0" />
             {!isNarrow && <span className="flex-1 text-left">Models &amp; Cache</span>}
-          </button>
+          </a>
         </div>
 
         {/* Sidebar filter */}
@@ -414,22 +423,22 @@ export function Layout({
 
             {activeTool ? (
               <div className="flex min-w-0 items-center gap-2 text-xs sm:text-sm">
-                <button
-                  type="button"
-                  onClick={() => navTo('#/')}
-                  className="inline-flex shrink-0 items-center gap-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                <a
+                  href={HOME_PATH}
+                  onClick={(e) => handleLink(e, HOME_PATH)}
+                  className="inline-flex shrink-0 items-center gap-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">All Tools</span>
-                </button>
+                </a>
                 <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-                <button
-                  type="button"
-                  onClick={() => navTo(`#/category/${activeTool.category}`)}
-                  className="hidden md:inline shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                <a
+                  href={getCategoryPath(activeTool.category)}
+                  onClick={(e) => handleLink(e, getCategoryPath(activeTool.category))}
+                  className="hidden md:inline shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   {CATEGORY_META[activeTool.category].shortLabel}
-                </button>
+                </a>
                 <ChevronRight className="hidden md:inline h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                 <span className="truncate font-semibold text-[var(--text-primary)]">
                   {activeTool.title}
@@ -460,10 +469,10 @@ export function Layout({
               </kbd>
             </button>
 
-            <button
-              type="button"
-              onClick={() => navTo('#/models')}
-              className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer tabular-nums"
+            <a
+              href={MODELS_PATH}
+              onClick={(e) => handleLink(e, MODELS_PATH)}
+              className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors tabular-nums"
               title="Open Model Manager & hardware diagnostics"
             >
               {capabilities?.webgpu ? (
@@ -474,7 +483,7 @@ export function Layout({
               <span className="font-medium text-[var(--text-primary)]">{backendLabel}</span>
               <span className="text-[var(--text-muted)]">·</span>
               <span>{ramLabel}</span>
-            </button>
+            </a>
 
             <button
               type="button"
@@ -495,33 +504,39 @@ export function Layout({
           <footer className="mt-20 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
               <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
-                {CATEGORY_ORDER.filter((cat) => groupedAll[cat].length > 0).map((cat) => (
-                  <div key={cat}>
-                    <button
-                      type="button"
-                      onClick={() => navTo(`#/category/${cat}`)}
-                      className="mb-3.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-primary)] hover:underline cursor-pointer"
-                    >
-                      <span>{CATEGORY_META[cat].label}</span>
-                      <span className="font-mono text-xs font-normal tabular-nums text-[var(--text-muted)]">
-                        {groupedAll[cat].length}
-                      </span>
-                    </button>
-                    <ul className="space-y-2">
-                      {groupedAll[cat].map((tool) => (
-                        <li key={tool.id}>
-                          <button
-                            type="button"
-                            onClick={() => navTo(`#/tool/${tool.id}`)}
-                            className="text-left text-[13px] leading-snug text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline transition-colors cursor-pointer"
-                          >
-                            {tool.title}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                {CATEGORY_ORDER.filter((cat) => groupedAll[cat].length > 0).map((cat) => {
+                  const catPath = getCategoryPath(cat);
+                  return (
+                    <div key={cat}>
+                      <a
+                        href={catPath}
+                        onClick={(e) => handleLink(e, catPath)}
+                        className="mb-3.5 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-primary)] hover:underline"
+                      >
+                        <span>{CATEGORY_META[cat].label}</span>
+                        <span className="font-mono text-xs font-normal tabular-nums text-[var(--text-muted)]">
+                          {groupedAll[cat].length}
+                        </span>
+                      </a>
+                      <ul className="space-y-2">
+                        {groupedAll[cat].map((tool) => {
+                          const toolPath = getToolPath(tool);
+                          return (
+                            <li key={tool.id}>
+                              <a
+                                href={toolPath}
+                                onClick={(e) => handleLink(e, toolPath)}
+                                className="text-left text-[13px] leading-snug text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline transition-colors"
+                              >
+                                {tool.title}
+                              </a>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  );
+                })}
               </div>
 
               <div className="mt-12 flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-6 text-xs text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between">
@@ -537,13 +552,13 @@ export function Layout({
                   </span>
                 </div>
                 <div className="flex items-center gap-4 tabular-nums">
-                  <button
-                    type="button"
-                    onClick={() => navTo('#/models')}
-                    className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] hover:underline cursor-pointer"
+                  <a
+                    href={MODELS_PATH}
+                    onClick={(e) => handleLink(e, MODELS_PATH)}
+                    className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] hover:underline"
                   >
                     <HardDrive className="h-3.5 w-3.5" /> Model Manager
-                  </button>
+                  </a>
                   <span className="text-[var(--text-muted)]">{tools.length} tools</span>
                 </div>
               </div>
@@ -571,7 +586,8 @@ export function Layout({
                 onChange={(e) => setQuickQuery(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && quickResults[0]) {
-                    navTo(`#/tool/${quickResults[0].id}`);
+                    onNavigate(getToolPath(quickResults[0]));
+                    setQuickFindOpen(false);
                   }
                 }}
                 placeholder={`Jump to any of the ${tools.length} tools…`}
@@ -592,29 +608,32 @@ export function Layout({
                   No tools match “{quickQuery}”.
                 </div>
               ) : (
-                quickResults.map((tool) => (
-                  <button
-                    key={tool.id}
-                    type="button"
-                    onClick={() => navTo(`#/tool/${tool.id}`)}
-                    className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer"
-                  >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors group-hover:border-[var(--text-primary)] group-hover:bg-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">
-                      <ToolIcon name={tool.icon} className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                        {tool.title}
+                quickResults.map((tool) => {
+                  const toolPath = getToolPath(tool);
+                  return (
+                    <a
+                      key={tool.id}
+                      href={toolPath}
+                      onClick={(e) => handleLink(e, toolPath)}
+                      className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-[var(--bg-elevated)]"
+                    >
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors group-hover:border-[var(--text-primary)] group-hover:bg-[var(--text-primary)] group-hover:text-[var(--bg-surface)]">
+                        <ToolIcon name={tool.icon} className="h-4 w-4" />
                       </div>
-                      <div className="truncate text-xs text-[var(--text-secondary)]">
-                        {tool.shortDesc}
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                          {tool.title}
+                        </div>
+                        <div className="truncate text-xs text-[var(--text-secondary)]">
+                          {tool.shortDesc}
+                        </div>
                       </div>
-                    </div>
-                    <span className="hidden sm:inline-block shrink-0 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-xs text-[var(--text-secondary)]">
-                      {CATEGORY_META[tool.category].shortLabel}
-                    </span>
-                  </button>
-                ))
+                      <span className="hidden sm:inline-block shrink-0 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-xs text-[var(--text-secondary)]">
+                        {CATEGORY_META[tool.category].shortLabel}
+                      </span>
+                    </a>
+                  );
+                })
               )}
             </div>
             <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs text-[var(--text-secondary)]">

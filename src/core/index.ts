@@ -1,4 +1,5 @@
 export * from './types';
+export * from './routes';
 export * from './device';
 export * from './model-cache';
 export * from './inference';
